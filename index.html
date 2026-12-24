@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030817">
+<title>Merry Christmas | Golden Stardust</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{
+ background:#030817;color:#fff5dc;
+ font-family:Georgia,"Times New Roman",serif;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.overlay{
+ position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 43%,transparent 15%,rgba(1,4,15,.18) 65%,#02040c 110%);
+}
+.top{
+ position:fixed;top:22px;left:0;width:100%;
+ text-align:center;z-index:3;pointer-events:none;
+}
+.top small{
+ letter-spacing:5px;font:10px Arial,sans-serif;
+ color:#c5a96b;
+}
+.top h1{
+ margin-top:9px;font-size:clamp(23px,5vw,38px);
+ font-weight:400;letter-spacing:5px;color:#fbe9b9;
+ text-shadow:0 0 30px #e7b95d;
+}
+.center{
+ position:fixed;left:0;right:0;bottom:105px;
+ text-align:center;z-index:3;pointer-events:none;
+}
+.center h2{
+ font-size:clamp(30px,7vw,58px);
+ font-style:italic;font-weight:400;
+ color:#fff0c8;
+ text-shadow:0 0 30px #d9a84b,0 3px 20px #000;
+}
+.center p{
+ margin-top:12px;color:#e7cc91;
+ font-size:14px;letter-spacing:2px;
+ text-shadow:0 2px 8px #000;
+}
+.center .names{
+ margin-top:13px;font-size:12px;
+ color:#d8bc80;letter-spacing:3px;
+}
+.controls{
+ position:fixed;bottom:20px;left:50%;
+ transform:translateX(-50%);
+ width:min(95%,650px);
+ display:flex;justify-content:center;
+ flex-wrap:wrap;gap:8px;z-index:5;
+}
+button{
+ color:#f9e8bf;background:rgba(19,27,44,.88);
+ border:1px solid rgba(226,188,105,.55);
+ padding:10px 14px;border-radius:30px;
+ font-size:12px;cursor:pointer;
+ backdrop-filter:blur(10px);
+}
+button:hover{background:#785b29;color:white}
+button:active{transform:scale(.96)}
+.modal{
+ display:none;position:fixed;inset:0;z-index:10;
+ background:rgba(0,0,0,.78);
+ align-items:center;justify-content:center;
+ padding:18px;backdrop-filter:blur(10px);
+}
+.modal.show{display:flex}
+.panel{
+ width:min(100%,420px);padding:25px;
+ border:1px solid #b99756;border-radius:20px;
+ background:#0b1428;box-shadow:0 0 55px #a47b3530;
+ font-family:Arial,sans-serif;
+ max-height:90vh;overflow:auto;
+}
+.panel h3{
+ text-align:center;color:#f4d89c;
+ margin-bottom:18px;font-family:Georgia,serif;
+}
+.panel label{display:block;color:#d8c59e;font-size:12px;margin:12px 0 6px}
+.panel input,.panel textarea,.panel select{
+ width:100%;padding:12px;border-radius:9px;
+ border:1px solid #6c5836;background:#101d32;
+ color:white;font-size:14px;outline:none;
+}
+.panel textarea{resize:vertical;min-height:85px}
+.panel .actions{display:flex;gap:8px;margin-top:18px}
+.panel .actions button{flex:1}
+#shareLink{font-size:11px;overflow-wrap:anywhere;color:#e7ca8b;margin-top:14px}
+.hint{
+ position:fixed;top:90px;left:0;width:100%;
+ text-align:center;font:10px Arial,sans-serif;
+ letter-spacing:2px;color:#a9956b;
+ z-index:2;pointer-events:none;
+}
+@media(max-width:520px){
+ .top{top:17px}
+ .top h1{letter-spacing:3px}
+ .hint{top:78px;font-size:9px}
+ .center{bottom:145px}
+ .center p{font-size:12px;padding:0 20px}
+ .controls{bottom:12px;gap:6px}
+ button{padding:9px 11px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<div class="overlay"></div>
+
+<header class="top">
+ <small>✦ A MAGICAL WINTER NIGHT ✦</small>
+ <h1>MERRY CHRISTMAS</h1>
+</header>
+
+<div class="hint" id="hint">
+ DRAG TO ROTATE · TAP TO CREATE FIREWORKS
+</div>
+
+<section class="center">
+ <h2 id="greeting">Merry Christmas</h2>
+ <p id="message">May your world shine with love, joy and magic.</p>
+ <div class="names" id="names">WITH LOVE · THIS CHRISTMAS</div>
+</section>
+
+<div class="controls">
+ <button id="edit">✧ Personalize</button>
+ <button id="language">中 / EN</button>
+ <button id="firework">✦ Fireworks</button>
+ <button id="music">♫ Music: OFF</button>
+ <button id="share">↗ Share Greeting</button>
+</div>
+
+<div class="modal" id="modal">
+ <div class="panel">
+  <h3>✦ Your Christmas Letter ✦</h3>
+
+  <label>Recipient / 收件人</label>
+  <input id="to" maxlength="35" placeholder="e.g. Alice">
+
+  <label>From / 发送人</label>
+  <input id="from" maxlength="35" placeholder="e.g. John">
+
+  <label>Christmas Message / 圣诞祝福</label>
+  <textarea id="msg" maxlength="300"
+  placeholder="Write your Christmas wishes..."></textarea>
+
+  <div class="actions">
+   <button id="cancel">Cancel</button>
+   <button id="save">Save & Shine ✨</button>
+  </div>
+ </div>
+</div>
+
+<div class="modal" id="shareModal">
+ <div class="panel">
+  <h3>✦ Your Personal Christmas Link ✦</h3>
+  <p style="font-size:12px;color:#d7c59d;line-height:1.7">
+   Share your personal Christmas greeting with someone special.
+  </p>
+  <div id="shareLink"></div>
+  <div class="actions">
+   <button id="copy">Copy Link</button>
+   <button id="nativeShare">Share</button>
+  </div>
+  <div class="actions">
+   <button id="closeShare">Close</button>
+  </div>
+ </div>
+</div>
+
+<script>
+(()=>{
+"use strict";
+
+const $=id=>document.getElementById(id);
+const canvas=$("scene");
+const ctx=canvas.getContext("2d");
+
+const params=new URLSearchParams(location.search);
+
+const state={
+ to:params.get("to")||"",
+ from:params.get("from")||"",
+ msg:params.get("msg")||"",
+ language:params.get("lang")==="zh"?"zh":"en",
+ rotation:0,tilt:.12,zoom:1,
+ dragging:false,lastX:0,lastY:0,
+ music:false,audio:null,
+ particles:[],snow:[],fireworks:[],
+ width:0,height:0,ratio:1
+};
+
+const defaults={
+ en:"May your Christmas be filled with love, happiness and magical moments. Wishing you peace and joy throughout the coming year!",
+ zh:"愿你的圣诞节充满爱、幸福与奇迹。愿新的一年平安喜乐，万事顺遂！"
+};
+
+const GOLD=["#fff4ce","#f8d98c","#e8b957","#d89b38","#fff9e9","#c28b35"];
+
+function resize(){
+ state.ratio=Math.min(devicePixelRatio||1,2);
+ state.width=innerWidth;
+ state.height=innerHeight;
+ canvas.width=state.width*state.ratio;
+ canvas.height=state.height*state.ratio;
+ ctx.setTransform(state.ratio,0,0,state.ratio,0,0);
+}
+
+addEventListener("resize",resize);
+resize();
+
+function random(a,b){return a+Math.random()*(b-a)}
+
+// Create 3D Christmas tree particles.
+function createTree(){
+ const list=[];
+ const count=3500;
+
+ for(let i=0;i<count;i++){
+  const h=Math.random();
+  const angle=Math.random()*Math.PI*2;
+  const radius=(1-h)*(.25+Math.random()*.8);
+  const variation=Math.random()*.07;
+
+  list.push({
+   x:Math.cos(angle)*(radius+variation),
+   y:h*2.5-1.2,
+   z:Math.sin(angle)*(radius+variation),
+   size:random(.6,2.1),
+   phase:random(0,Math.PI*2),
+   speed:random(.4,2),
+   color:GOLD[Math.floor(Math.random()*GOLD.length)],
+   glow:random(2,9),
+   sparkle:Math.random()
+  });
+ }
+
+ // Floating ornaments
+ for(let i=0;i<65;i++){
+  const h=random(.12,.93);
+  const angle=Math.random()*Math.PI*2;
+  const r=(1-h)*.83;
+  list.push({
+   x:Math.cos(angle)*r,
+   y:h*2.5-1.2,
+   z:Math.sin(angle)*r,
+   size:random(2.5,4),
+   phase:random(0,6),
+   speed:1,
+   color:"#fff0ba",
+   glow:14,
+   sparkle:1
+  });
+ }
+
+ state.particles=list;
+}
+
+createTree();
+
+// Background stars
+const stars=Array.from({length:180},()=>({
+ x:Math.random(),y:Math.random(),
+ size:random(.4,1.8),
+ phase:random(0,7)
+}));
+
+// Snow
+function createSnow(){
+ state.snow=Array.from({length:125},()=>({
+  x:Math.random()*state.width,
+  y:Math.random()*state.height,
+  size:random(.5,2.5),
+  speed:random(15,65),
+  drift:random(-12,12)
+ }));
+}
+createSnow();
+
+function project(p,time){
+ const c=Math.cos(state.rotation);
+ const s=Math.sin(state.rotation);
+
+ let x=p.x*c-p.z*s;
+ let z=p.x*s+p.z*c;
+ let y=p.y;
+
+ const t=Math.cos(state.tilt);
+ const u=Math.sin(state.tilt);
+
+ const yy=y*t-z*u;
+ const zz=y*u+z*t;
+
+ const depth=4.8-zz;
+ const scale=Math.min(state.width,state.height)*.34*state.zoom;
+
+ return{
+  x:state.width/2+x*scale/depth,
+  y:state.height*.53-yy*scale/depth,
+  depth:depth,
+  scale:scale/depth
+ };
+}
+
+let previous=performance.now();
+
+function draw(time){
+ const dt=Math.min((time-previous)/1000,.05);
+ previous=time;
+ const w=state.width,h=state.height;
+
+ ctx.clearRect(0,0,w,h);
+
+ // Midnight gradient
+ const bg=ctx.createLinearGradient(0,0,0,h);
+ bg.addColorStop(0,"#020612");
+ bg.addColorStop(.55,"#07172e");
+ bg.addColorStop(1,"#02040d");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,w,h);
+
+ // Ambient golden atmosphere
+ const glow=ctx.createRadialGradient(w/2,h*.5,10,w/2,h*.5,h*.65);
+ glow.addColorStop(0,"rgba(177,121,43,.13)");
+ glow.addColorStop(1,"rgba(0,0,0,0)");
+ ctx.fillStyle=glow;
+ ctx.fillRect(0,0,w,h);
+
+ // Background stars
+ for(const s of stars){
+  const alpha=.3+.55*(.5+.5*Math.sin(time*.001+s.phase));
+  ctx.fillStyle=`rgba(255,232,183,${alpha})`;
+  ctx.beginPath();
+  ctx.arc(s.x*w,s.y*h,s.size,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ // Rotate automatically when not dragging
+ if(!state.dragging)state.rotation+=dt*.13;
+
+ // Project and sort particles
+ const visible=state.particles.map(p=>{
+  const q=project(p,time);
+  return{p,q};
+ }).sort((a,b)=>b.q.depth-a.q.depth);
+
+ // Tree particles
+ for(const item of visible){
+  const {p,q}=item;
+  if(q.depth<.3)continue;
+
+  const twinkle=.55+.45*Math.sin(time*.002*p.speed+p.phase);
+  const radius=Math.max(.45,p.size*q.scale*twinkle);
+
+  ctx.save();
+  ctx.globalAlpha=.65+.35*twinkle;
+  ctx.shadowBlur=p.glow*q.scale;
+  ctx.shadowColor=p.color;
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(q.x,q.y,radius,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+ }
+
+ // Golden tree star
+ const starX=w/2;
+ const starY=h*.53-2.55*Math.cos(state.tilt)*Math.min(w,h)*.34/4.8;
+
+ ctx.save();
+ ctx.translate(starX,starY);
+ ctx.rotate(time*.0003);
+ ctx.shadowColor="#ffe3a0";
+ ctx.shadowBlur=30;
+ ctx.fillStyle="#fff1b8";
+ ctx.beginPath();
+ for(let i=0;i<10;i++){
+  const a=-Math.PI/2+i*Math.PI/5;
+  const r=i%2===0?14:6;
+  ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+ }
+ ctx.closePath();
+ ctx.fill();
+ ctx.restore();
+
+ // Snowfall
+ ctx.save();
+ ctx.fillStyle="#ffffff";
+ for(const s of state.snow){
+  s.y+=s.speed*dt;
+  s.x+=Math.sin(time*.0005+s.y*.01)*s.drift*dt;
+  if(s.y>h+5){s.y=-5;s.x=Math.random()*w}
+  ctx.globalAlpha=.45;
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.restore();
+
+ // Fireworks
+ for(let i=state.fireworks.length-1;i>=0;i--){
+  const f=state.fireworks[i];
+  f.age+=dt;
+  if(f.age>2.3){state.fireworks.splice(i,1);continue}
+  const fade=1-f.age/2.3;
+  for(const p of f.points){
+   const x=f.x+p.dx*f.age*45;
+   const y=f.y+p.dy*f.age*45+35*f.age*f.age;
+   ctx.globalAlpha=fade;
+   ctx.fillStyle=p.color;
+   ctx.shadowColor=p.color;
+   ctx.shadowBlur=9;
+   ctx.beginPath();
+   ctx.arc(x,y,1.5,0,Math.PI*2);
+   ctx.fill();
+  }
+ }
+ ctx.globalAlpha=1;
+ ctx.shadowBlur=0;
+
+ requestAnimationFrame(draw);
+}
+
+requestAnimationFrame(draw);
+
+function fireworks(x,y){
+ const colors=GOLD;
+ const points=Array.from({length:85},()=> {
+  const a=Math.random()*Math.PI*2;
+  const speed=random(.2,1);
+  return{
+   dx:Math.cos(a)*speed,
+   dy:Math.sin(a)*speed,
+   color:colors[Math.floor(Math.random()*colors.length)]
+  };
+ });
+ state.fireworks.push({x,y,age:0,points});
+}
+
+// Pointer controls
+canvas.addEventListener("pointerdown",e=>{
+ state.dragging=true;
+ state.lastX=e.clientX;
+ state.lastY=e.clientY;
+ canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove",e=>{
+ if(!state.dragging)return;
+ const dx=e.clientX-state.lastX;
+ const dy=e.clientY-state.lastY;
+ state.rotation+=dx*.008;
+ state.tilt=Math.max(-.65,Math.min(.65,state.tilt+dy*.004));
+ state.lastX=e.clientX;
+ state.lastY=e.clientY;
+});
+
+canvas.addEventListener("pointerup",()=>state.dragging=false);
+canvas.addEventListener("pointercancel",()=>state.dragging=false);
+
+canvas.addEventListener("dblclick",e=>{
+ fireworks(e.clientX,e.clientY);
+});
+
+$("firework").onclick=()=>{
+ fireworks(random(state.width*.25,state.width*.75),random(state.height*.2,state.height*.5));
+};
+
+// Update visible greeting
+function updateGreeting(){
+ const zh=state.language==="zh";
+ $("greeting").textContent=zh?"圣诞快乐":"Merry Christmas";
+
+ $("message").textContent=state.msg||defaults[state.language];
+
+ $("names").textContent=state.to
+  ?(zh?"致 "+state.to:"TO "+state.to)
+  :(zh?"愿温暖与星光常伴":"WITH LOVE · THIS CHRISTMAS");
+
+ if(state.from){
+  $("names").textContent+=(zh?" · 来自 "+state.from:" · FROM "+state.from);
+ }
+
+ $("language").textContent=zh?"EN / 中":"中 / EN";
+ $("hint").textContent=zh
+  ?"拖动旋转 · 点击屏幕释放烟花"
+  :"DRAG TO ROTATE · TAP TO CREATE FIREWORKS";
+}
+
+updateGreeting();
+
+$("language").onclick=()=>{
+ state.language=state.language==="en"?"zh":"en";
+ updateGreeting();
+};
+
+// Personalization
+$("edit").onclick=()=>{
+ $("to").value=state.to;
+ $("from").value=state.from;
+ $("msg").value=state.msg;
+ $("modal").classList.add("show");
+};
+
+$("cancel").onclick=()=>$("modal").classList.remove("show");
+
+$("save").onclick=()=>{
+ state.to=$("to").value.trim();
+ state.from=$("from").value.trim();
+ state.msg=$("msg").value.trim();
+ updateGreeting();
+ $("modal").classList.remove("show");
+ history.replaceState(null,"",location.pathname);
+};
+
+// Shareable URL
+function createLink(){
+ const url=new URL(location.href);
+ url.search="";
+ if(state.to)url.searchParams.set("to",state.to);
+ if(state.from)url.searchParams.set("from",state.from);
+ if(state.msg)url.searchParams.set("msg",state.msg);
+ url.searchParams.set("lang",state.language);
+ return url.href;
+}
+
+$("share").onclick=()=>{
+ const link=createLink();
+ $("shareLink").textContent=link;
+ $("shareModal").classList.add("show");
+};
+
+$("closeShare").onclick=()=>$("shareModal").classList.remove("show");
+
+$("copy").onclick=async()=>{
+ const link=createLink();
+ try{
+  await navigator.clipboard.writeText(link);
+  $("copy").textContent="✓ Copied!";
+ }catch(e){
+  $("shareLink").textContent=link;
+  $("shareLink").focus?.();
+  $("copy").textContent="Select and copy the link";
+ }
+};
+
+$("nativeShare").onclick=async()=>{
+ const link=createLink();
+ if(navigator.share){
+  try{
+   await navigator.share({
+    title:"Merry Christmas!",
+    text:"A special Christmas greeting for you!",
+    url:link
+   });
+  }catch(e){}
+ }else{
+  $("copy").click();
+ }
+};
+
+// Synthesized gentle background music
+function playMusic(){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio){
+  alert("Audio is not supported by this browser.");
+  return;
+ }
+ if(!state.audio)state.audio=new Audio();
+ const ac=state.audio;
+ if(ac.state==="suspended")ac.resume();
+
+ state.music=!state.music;
+
+ if(!state.music){
+  $("music").textContent="♫ Music: OFF";
+  if(state.musicTimer)clearInterval(state.musicTimer);
+  return;
+ }
+
+ $("music").textContent="♫ Music: ON";
+
+ const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,783.99];
+ let index=0;
+
+ const playNote=()=>{
+  if(!state.music)return;
+  const osc=ac.createOscillator();
+  const gain=ac.createGain();
+  const now=ac.currentTime;
+  osc.type="sine";
+  osc.frequency.value=notes[index++%notes.length];
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(.055,now+.08);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+.65);
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now+.7);
+ };
+
+ playNote();
+ state.musicTimer=setInterval(playNote,650);
+}
+
+$("music").onclick=playMusic;
+
+// Initialize URL greeting
+updateGreeting();
+
+})();
+</script>
+</body>
+</html>
